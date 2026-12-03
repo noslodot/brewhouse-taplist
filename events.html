@@ -184,6 +184,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:-a
     x.send();
   }
   window.addEventListener('resize', function () { addMoreButtons(); postHeight(); });
+  /* A page that embeds us can ask for the height again (its script may load after our first message). */
+  window.addEventListener('message', function (e) { if (e.source === window.parent && e.data && e.data.type === 'events-height-request') postHeight(); });
   load();
   setInterval(load, POLL_MS);
 })();
