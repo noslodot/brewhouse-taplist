@@ -157,7 +157,7 @@
     up = L.sortEvents(up.map(function (e) { return e; }));
     past = L.sortEvents(past).reverse();
     root.innerHTML = '<div class="m"><div class="top"><h1>Events</h1><button class="btn pri" data-act="add">+ Add event</button></div>' +
-      '<p class="links"><a class="btn" href="manage.html" data-act="taplist">Tap list</a><a class="btn" href="events.html">View page</a></p>' +
+      '<p class="links"><a class="btn" href="manage.html" data-act="taplist">Tap list</a><a class="btn" href="events.html">View page</a><a class="btn" href="video-manage.html">Home video</a></p>' +
       statusHTML() +
       '<h2>Coming up (' + up.length + ')</h2>' +
       (up.length ? up.map(function (e) { return cardHTML(e, false); }).join('') : '<p class="help">Nothing coming up. Tap + Add event.</p>') +
