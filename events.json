@@ -78,18 +78,6 @@
    "img": ""
   },
   {
-   "id": "e-seahawks-20261207",
-   "title": "Seahawks vs. Cowboys",
-   "date": "2026-12-07",
-   "start": "17:15",
-   "end": "",
-   "place": "McMillin Farm, 12517 WA-162, Puyallup",
-   "host": "McMillin Farm Brewhouse",
-   "cost": "",
-   "desc": "Shown on the 20-foot screen.\n$5 pints during the game.",
-   "img": ""
-  },
-  {
    "id": "e-seahawks-20261213",
    "title": "Seahawks vs. Giants",
    "date": "2026-12-13",
@@ -283,6 +271,7 @@
    "id": "e-shoestring-circus-20270709",
    "title": "Shoestring Circus",
    "date": "2027-07-09",
+   "endDate": "2027-07-11",
    "start": "",
    "end": "",
    "place": "McMillin Farm, 12517 WA-162, Puyallup",
@@ -290,13 +279,13 @@
    "cost": "Paid admission",
    "desc": "",
    "img": "",
-   "featured": true,
-   "endDate": "2027-07-11"
+   "featured": true
   },
   {
    "id": "e-shoestring-circus-20270714",
    "title": "Shoestring Circus",
    "date": "2027-07-14",
+   "endDate": "2027-07-18",
    "start": "",
    "end": "",
    "place": "McMillin Farm, 12517 WA-162, Puyallup",
@@ -304,9 +293,8 @@
    "cost": "Paid admission",
    "desc": "",
    "img": "",
-   "featured": true,
-   "endDate": "2027-07-18"
+   "featured": true
   }
  ],
- "updated": "2026-11-20T21:22:54.000Z"
+ "updated": "2026-12-03T04:19:16.945Z"
 }
