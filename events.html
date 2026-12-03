@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#3a0808;--fg:#fff;--accent:#e6bd7c;--accent-rgb:230,189,124;--free-fg:#3a0808;--chip-fg:#f6dfb4;--link:#f3cf8e;--desc:#f6ede7;--alt:rgba(255,255,255,.16);--muted:rgba(255,255,255,.6);--rule:rgba(255,255,255,.55)}
 /* ?theme=collective: the McMillin Farm Collective's cream and green (their site palette). Any other value changes nothing. */
-html[data-theme="collective"]{--bg:#F8F2E4;--fg:#25432A;--accent:#8A6418;--accent-rgb:138,100,24;--free-fg:#fff;--chip-fg:#6B4C10;--link:#6B4C10;--desc:#25432A;--alt:rgba(37,67,42,.07);--muted:rgba(37,67,42,.6);--rule:rgba(37,67,42,.3)}
+html[data-theme="collective"]{--bg:#F8F2E4;--fg:#25432A;--accent:#8A6418;--accent-rgb:138,100,24;--accent-text:#6B4C10;--free-fg:#fff;--chip-fg:#6B4C10;--link:#6B4C10;--desc:#25432A;--alt:rgba(37,67,42,.07);--muted:rgba(37,67,42,.78);--rule:rgba(37,67,42,.3)}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-text-size-adjust:100%}
 .wrap{max-width:1000px;margin:0 auto;padding:20px 16px 28px}
@@ -23,14 +23,14 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:-a
 .datecol{flex:none;align-self:flex-start;display:flex;flex-direction:column;align-items:center;gap:6px;width:54px}
 .datecol .date{align-self:center}
 .daylabel{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
-.date .w,.date .m{font-size:11px;letter-spacing:.08em;color:var(--accent);font-weight:700}
+.date .w,.date .m{font-size:11px;letter-spacing:.08em;color:var(--accent-text,var(--accent));font-weight:700}
 .date .d{font-size:25px;font-weight:700}
 .date.multi .w,.date.multi .m{font-size:9px;letter-spacing:.02em;white-space:nowrap}
 .date.multi .d{font-size:16px;white-space:nowrap}
 .feat .date.multi .d{font-size:20px}
 .body{flex:1;min-width:0}
 .t{font-size:19px;font-weight:700;line-height:1.2;overflow-wrap:anywhere;text-wrap:balance}
-.when{margin-top:3px;font-size:14px;color:var(--accent)}
+.when{margin-top:3px;font-size:14px;color:var(--accent-text,var(--accent))}
 .meta{margin-top:5px;display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:rgba(var(--accent-rgb),.2);color:var(--chip-fg);border-radius:13px;font-size:12px;line-height:1.3;padding:3px 10px;max-width:100%;overflow-wrap:anywhere;text-wrap:balance}
 .chip.free{background:var(--accent);color:var(--free-fg);font-weight:700}
