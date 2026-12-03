@@ -85,24 +85,33 @@
       return { type: type, size: size, head: head };
     });
   }
-  /* The creation time an iPhone writes inside the file (the moov / mvhd box), as a Pacific date; '' if it cannot be read. */
+  /* When it was filmed, as a plain date, read from the file's own header (the moov box); '' if it cannot be read.
+     An iPhone writes the local time it was filmed as the text tag com.apple.quicktime.creationdate (for example
+     2026-12-02T13:29:15-0800), near the end of the header. That is preferred: the header's creation time (mvhd)
+     is when the file was last written or exported, which can be a day later. mvhd is the fallback. */
+  function filmedFromHeader(buf) {
+    var v = new DataView(buf), i, text = '';
+    for (i = 0; i < buf.byteLength; i++) text += String.fromCharCode(v.getUint8(i));
+    if (text.indexOf('com.apple.quicktime.creationdate') >= 0) {
+      // the iPhone writes it with its UTC offset (-0800), unlike other times in the header, which end in Z
+      var m = /(\d{4}-\d{2}-\d{2})T\d{2}:\d{2}:\d{2}[+-]\d{4}/.exec(text);
+      if (m && validDate(m[1]) && sane(Date.parse(m[1] + 'T12:00:00Z'))) return m[1];
+    }
+    var h = text.indexOf('mvhd');
+    if (h >= 0 && h + 20 <= buf.byteLength) {
+      var ver = v.getUint8(h + 4), secs = ver === 1 ? v.getUint32(h + 12) * 4294967296 + v.getUint32(h + 16) : v.getUint32(h + 8);
+      var ms = (secs - 2082844800) * 1000;
+      if (sane(ms)) return pacificDate(ms);
+    }
+    return '';
+  }
   function filmedFromFile(file) {
     function top(pos, n) {
       if (n > 40 || pos >= file.size) return Promise.resolve('');
       return readBox(file, pos).then(function (b) {
         if (!b || b.size < 8) return '';
         if (b.type !== 'moov') return top(pos + b.size, n + 1);
-        return file.slice(pos + b.head, pos + Math.min(b.size, 4096)).arrayBuffer().then(function (buf) {
-          var v = new DataView(buf);
-          for (var i = 0; i + 8 < buf.byteLength; i++) {
-            if (v.getUint8(i) === 0x6d && v.getUint8(i + 1) === 0x76 && v.getUint8(i + 2) === 0x68 && v.getUint8(i + 3) === 0x64) {   // 'mvhd'
-              var ver = v.getUint8(i + 4), secs = ver === 1 ? v.getUint32(i + 12) * 4294967296 + v.getUint32(i + 16) : v.getUint32(i + 8);
-              var ms = (secs - 2082844800) * 1000;
-              return sane(ms) ? pacificDate(ms) : '';
-            }
-          }
-          return '';
-        });
+        return file.slice(pos + b.head, pos + Math.min(b.size, 4 * 1024 * 1024)).arrayBuffer().then(filmedFromHeader);
       });
     }
     return top(0, 0).catch(function () { return ''; });
