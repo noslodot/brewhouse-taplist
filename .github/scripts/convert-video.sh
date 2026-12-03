@@ -3,7 +3,7 @@
 #   convert-video.sh <incoming/ID/manifest.json> <checkout of main>
 # The phone sends the original video in parts (part-0001, part-0002 ...) with a manifest.
 # This joins them, converts to a portrait H.264 + AAC mp4 every browser plays (the sound is kept),
-# writes videos/<date>-<id>.mp4 and video.json into the main checkout, and removes the previous video file.
+# writes videos/<date>-<id>.mp4 and video.json into the main checkout, and keeps the last two videos (the new one and the one it replaced); anything older is removed.
 # It does no git; the workflow commits. Every manifest value is checked before it is used.
 set -euo pipefail
 MAN="$1"; SITE="$2"; DIR="$(dirname "$MAN")"
@@ -27,12 +27,16 @@ ffmpeg -nostdin -loglevel error -y -i "$IN" -t "$MAX_SECONDS" \
   "$SITE/$OUT"
 ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 "$SITE/$OUT"
 
-# The previous video file goes away (the new video.json replaces its pointer).
+# Keep the last two videos: the new one, and the one it replaces (named "previous" in video.json).
+# The one before that goes away.
+CUR=""; PREV=""
 if [ -f "$SITE/video.json" ]; then
-  OLD="$(python3 "$HERE/helper.py" old "$SITE/video.json")"
-  if [ -n "$OLD" ] && [ "$OLD" != "$OUT" ]; then rm -f "$SITE/$OLD"; fi
+  CUR="$(python3 "$HERE/helper.py" old "$SITE/video.json" file)"
+  PREV="$(python3 "$HERE/helper.py" old "$SITE/video.json" previous)"
 fi
+if [ "$CUR" = "$OUT" ]; then CUR="$PREV"; PREV=""; fi   # the same upload converted again: keep what it had kept
+if [ -n "$PREV" ] && [ "$PREV" != "$OUT" ] && [ "$PREV" != "$CUR" ]; then rm -f "$SITE/$PREV"; fi
 
-python3 "$HERE/helper.py" write "$SITE/video.json" "$OUT" "$FILMED" "$ID"
+python3 "$HERE/helper.py" write "$SITE/video.json" "$OUT" "$FILMED" "$ID" "$CUR"
 rm -rf "$WORK"
 echo "done: $OUT"

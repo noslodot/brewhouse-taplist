@@ -17,15 +17,21 @@ def manifest(path):
     if not (isinstance(size, int) and not isinstance(size, bool) and 0 < size <= 600 * 1024 * 1024): bad("size")
     print(f"ID={i}; EXT={ext}; FILMED={fd}; PARTS={parts}; SIZE={size}")
 
-def old_file(path):
-    try: f = json.load(open(path)).get("file", "")
-    except Exception: f = ""
-    print(f if re.fullmatch(r"videos/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(mp4|mov|m4v)", f) else "")
+def _safe(f):
+    return f if isinstance(f, str) and re.fullmatch(r"videos/[A-Za-z0-9][A-Za-z0-9._-]{0,120}\.(mp4|mov|m4v)", f) else ""
 
-def write_json(path, file, filmed, vid):
+def old_file(path, which="file"):
+    """Prints the video file video.json names ("file") or the one kept before it ("previous")."""
+    try: f = json.load(open(path)).get(which, "")
+    except Exception: f = ""
+    print(_safe(f))
+
+def write_json(path, file, filmed, vid, previous=""):
+    data = {"id": vid, "file": file, "filmed": filmed,
+            "uploaded": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    if _safe(previous): data["previous"] = previous
     with open(path, "w") as fh:
-        json.dump({"id": vid, "file": file, "filmed": filmed,
-                   "uploaded": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}, fh, indent=2)
+        json.dump(data, fh, indent=2)
         fh.write("\n")
 
 if __name__ == "__main__":
