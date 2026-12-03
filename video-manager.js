@@ -186,10 +186,11 @@
     });
   }
 
+  // Deleting a branch that is not there is fine: GitHub answers 422 (or 404).
   function ghJson(c, path, method, body) {      // git data API calls (branches), JSON in and out
     var u = 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/' + path;
     return fetch(u, { method: method, cache: 'no-store', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(c)), body: body ? JSON.stringify(body) : undefined })
-      .then(function (res) { if (!res.ok && !(method === 'DELETE' && res.status === 404)) throw new Error(explain(res)); return res.status === 204 || method === 'DELETE' ? null : res.json(); });
+      .then(function (res) { if (!res.ok && !(method === 'DELETE' && (res.status === 404 || res.status === 422))) throw new Error(explain(res)); return res.status === 204 || method === 'DELETE' ? null : res.json(); });
   }
   function readJsonFile(path) {                  // a small json file on main, or null
     return fetch(ghUrl(cfg, path), { headers: ghHeaders(cfg), cache: 'no-store' }).then(function (res) {
