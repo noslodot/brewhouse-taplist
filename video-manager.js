@@ -1,15 +1,21 @@
-/* Home page video manager. Uploads one portrait video into videos/ in your GitHub repository and points
-   video.json at it; the Brewhouse website plays whatever video.json names, with the date filmed under it.
+/* Home page video manager. Sends the original video (any size an iPhone makes, up to 400 MB) to GitHub in parts,
+   on a side branch. A GitHub job (.github/workflows/convert-video.yml) joins the parts, converts them to a portrait
+   mp4 with sound that every browser plays, publishes it as videos/<date>-<id>.mp4 and points video.json at it.
+   The Brewhouse website plays whatever video.json names, with the date filmed under it.
    It uses the same saved access key as the tap list and events managers (this browser only). */
 (function () {
   var CFG_KEY = 'taplist.cfg';
   var JSON_FILE = 'video.json';
-  var MAX_BYTES = 50 * 1024 * 1024;       // GitHub's upload limit is 100 MB; the base64 copy of the file is a third bigger
+  var MAX_BYTES = 400 * 1024 * 1024;
+  var CHUNK = window.VIDEO_CHUNK_BYTES || 20 * 1024 * 1024;     // one part: GitHub takes up to 100 MB per file; the base64 copy is a third bigger
+  var POLL_MS = window.VIDEO_POLL_MS || 10000, POLL_MAX = window.VIDEO_POLL_MAX || 90;   // wait up to 15 minutes for the conversion
+  var MAX_SECONDS = 120;                  // the job keeps the first two minutes
+  var BRANCH = 'video-incoming';
   var EXT = /\.(mp4|mov|m4v)$/i;
   var root = document.getElementById('root');
   var cfg = null, current = null, sha = '', loading = true, loadError = '';
-  var picked = null, pickedDate = '', dateNote = '';
-  var busy = false, progress = 0, status = '', statusKind = 'warn';
+  var picked = null, pickedDate = '', dateNote = '', lengthNote = '';
+  var busy = false, progress = 0, phase = '', status = '', statusKind = 'warn';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -143,8 +149,9 @@
       (picked ? '<p class="small" style="margin:8px 0 0">' + esc(picked.name) + ' · ' + mb(picked.size) + '</p>' : '') +
       '<label class="f" for="vdate">Date filmed</label><input id="vdate" class="in" type="date" value="' + esc(pickedDate) + '"' + (busy ? ' disabled' : '') + '>' +
       (dateNote ? '<p class="small" style="margin:6px 0 0">' + esc(dateNote) + '</p>' : '') +
-      '<p class="help" style="margin-top:10px">The home page shows the newest video only, so this one replaces the old one. Up to 50 MB, about 30 to 45 seconds. It can take 5 to 10 minutes to show on the website.</p>' +
-      (busy ? '<div class="prog"><i style="width:' + Math.round(progress * 100) + '%"></i></div>' : '') +
+      (lengthNote ? '<p class="small" style="margin:6px 0 0">' + esc(lengthNote) + '</p>' : '') +
+      '<p class="help" style="margin-top:10px">Choose the video straight from your phone, any size up to 400 MB; GitHub shrinks it and keeps the sound. The home page shows the newest video only, so this one replaces the old one. Up to 2 minutes is used. It takes a few minutes to convert, then 5 to 10 minutes to show on the website.</p>' +
+      (busy ? '<p class="small" role="status" style="margin:6px 0 0">' + esc(phase) + '</p><div class="prog"><i style="width:' + Math.round(progress * 100) + '%"></i></div>' : '') +
       '<p style="margin:12px 0 0"><button class="btn pri" data-act="publish"' + (busy || !picked ? ' disabled' : '') + '>' + (busy ? 'Uploading…' : 'Publish video') + '</button></p></div>';
     root.innerHTML = '<div class="m"><div class="top"><h1>Home page video</h1></div>' +
       '<p class="links"><a class="btn" href="events-manage.html">Events</a><a class="btn" href="manage.html">Tap list</a></p>' + statusHTML() +
@@ -163,8 +170,14 @@
     picked = null; pickedDate = ''; dateNote = ''; setStatus('');
     if (!file) { render(); return; }
     if (!EXT.test(file.name) && !/^video\/(mp4|quicktime|x-m4v)$/.test(file.type)) { setStatus('That file is not an iPhone or MP4 video. Choose a video from your photos.'); render(); return; }
-    if (file.size > MAX_BYTES) { setStatus('That video is ' + mb(file.size) + '. The limit is 50 MB, so choose a shorter one (30 to 45 seconds).'); render(); return; }
-    picked = file;
+    if (file.size > MAX_BYTES) { setStatus('That video is ' + mb(file.size) + '. The limit is 400 MB, so choose a shorter one.'); render(); return; }
+    picked = file; lengthNote = '';
+    try {
+      var probe = document.createElement('video'); probe.preload = 'metadata'; probe.muted = true;
+      probe.onloadedmetadata = function () { if (probe.duration > MAX_SECONDS && picked === file) { lengthNote = 'This video is ' + Math.round(probe.duration) + ' seconds. Only the first 2 minutes will be used.'; render(); } URL.revokeObjectURL(probe.src); };
+      probe.onerror = function () { URL.revokeObjectURL(probe.src); };
+      probe.src = URL.createObjectURL(file);
+    } catch (e) {}
     filmedFromFile(file).then(function (d) {
       if (d) { pickedDate = d; dateNote = 'Read from the video. Change it if it is wrong.'; }
       else if (file.lastModified && sane(file.lastModified)) { pickedDate = pacificDate(file.lastModified); dateNote = 'The video did not say when it was filmed, so this is the date on the file. Please check it.'; }
@@ -173,29 +186,66 @@
     });
   }
 
+  function ghJson(c, path, method, body) {      // git data API calls (branches), JSON in and out
+    var u = 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/' + path;
+    return fetch(u, { method: method, cache: 'no-store', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders(c)), body: body ? JSON.stringify(body) : undefined })
+      .then(function (res) { if (!res.ok && !(method === 'DELETE' && res.status === 404)) throw new Error(explain(res)); return res.status === 204 || method === 'DELETE' ? null : res.json(); });
+  }
+  function readJsonFile(path) {                  // a small json file on main, or null
+    return fetch(ghUrl(cfg, path), { headers: ghHeaders(cfg), cache: 'no-store' }).then(function (res) {
+      if (!res.ok) return null;
+      return res.json().then(function (j) { try { return { data: JSON.parse(b64dec(j.content)), sha: j.sha }; } catch (e) { return null; } });
+    }).catch(function () { return null; });
+  }
+  function waitForConversion(id, tries) {
+    return new Promise(function (resolve) { setTimeout(resolve, POLL_MS); }).then(function () {
+      return Promise.all([readJsonFile(JSON_FILE), readJsonFile('video-status.json')]);
+    }).then(function (r) {
+      if (r[0] && r[0].data && r[0].data.id === id) { current = r[0].data; sha = r[0].sha; return 'done'; }
+      if (r[1] && r[1].data && r[1].data.id === id && r[1].data.state === 'failed') return 'failed';
+      return tries >= POLL_MAX ? 'timeout' : waitForConversion(id, tries + 1);
+    });
+  }
+
   function publish() {
     var d = (document.getElementById('vdate') || {}).value || pickedDate;
     if (!picked) return;
     if (!validDate(d)) { setStatus('Choose the date it was filmed.'); render(); return; }
     pickedDate = d;
-    var ext = (picked.name.match(EXT) || ['', '.mp4'])[0].toLowerCase(), oldFile = current && current.file;
-    var path = 'videos/' + d + '-' + Math.random().toString(36).slice(2, 7) + ext;
-    busy = true; progress = 0; setStatus('Uploading the video. Keep this page open.', 'ok'); render();
-    fileToBase64(picked).then(function (b64) {
-      return putBig(cfg, path, { message: 'Home page video: ' + d, content: b64 }, function (f) { progress = f; render(); });
+    var file = picked, ext = (file.name.match(EXT) || ['', '.mp4'])[0].toLowerCase().slice(1);
+    var id = Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 6);
+    var parts = Math.max(1, Math.ceil(file.size / CHUNK)), base = 'incoming/' + id + '/', sent = 0;
+    busy = true; progress = 0; phase = 'Uploading the video. Keep this page open until it says it is converting.'; setStatus(''); render();
+    ghJson(cfg, 'git/ref/heads/main', 'GET').then(function (ref) {
+      return ghJson(cfg, 'git/refs/heads/' + BRANCH, 'DELETE').then(function () {
+        return ghJson(cfg, 'git/refs', 'POST', { ref: 'refs/heads/' + BRANCH, sha: ref.object.sha });
+      });
     }).then(function () {
-      var body = { message: 'Home page video points at ' + path, content: b64encText(JSON.stringify({ file: path, filmed: d, uploaded: new Date().toISOString() }, null, 2) + '\n') };
-      if (sha) body.sha = sha;
-      return sendJson(cfg, JSON_FILE, 'PUT', body).then(function (r) { sha = (r && r.content && r.content.sha) || sha; current = { file: path, filmed: d }; });
+      var chain = Promise.resolve();
+      for (var n = 1; n <= parts; n++) (function (n) {
+        chain = chain.then(function () {
+          phase = 'Uploading part ' + n + ' of ' + parts + '. Keep this page open until it says it is converting.'; render();
+          return fileToBase64(file.slice((n - 1) * CHUNK, Math.min(file.size, n * CHUNK))).then(function (b64) {
+            var len = Math.min(file.size, n * CHUNK) - (n - 1) * CHUNK;
+            return putBig(cfg, base + 'part-' + ('000' + n).slice(-4), { message: 'Home page video upload ' + id + ' part ' + n, content: b64, branch: BRANCH }, function (f) { progress = (sent + f * len) / file.size; render(); })
+              .then(function () { sent += len; progress = sent / file.size; });
+          });
+        });
+      })(n);
+      return chain;
     }).then(function () {
-      if (!oldFile || oldFile === path) return;
-      return fetch(ghUrl(cfg, oldFile), { headers: ghHeaders(cfg), cache: 'no-store' }).then(function (res) { return res.ok ? res.json() : null; }).then(function (j) {
-        if (j && j.sha) return sendJson(cfg, oldFile, 'DELETE', { message: 'Remove the previous home page video', sha: j.sha });
-      }).catch(function () {});   // the new video is live; a leftover old file does no harm
+      var manifest = JSON.stringify({ id: id, name: file.name, ext: ext, size: file.size, parts: parts, filmed: d, submitted: new Date().toISOString() }, null, 2) + '\n';
+      return sendJson(cfg, base + 'manifest.json', 'PUT', { message: 'Home page video upload ' + id + ' ready', content: b64encText(manifest), branch: BRANCH });
     }).then(function () {
-      busy = false; picked = null; pickedDate = ''; dateNote = '';
-      setStatus('Done. The new video is saved. It can take 5 to 10 minutes to show on the website.', 'ok'); render();
-    }).catch(function (e) { busy = false; setStatus('Not saved. ' + netMsg(e)); render(); });
+      phase = 'Uploaded. GitHub is shrinking it now (usually 2 to 5 minutes). You can leave this page; it finishes by itself.'; progress = 1; render();
+      return waitForConversion(id, 0);
+    }).then(function (outcome) {
+      busy = false; picked = null; pickedDate = ''; dateNote = ''; lengthNote = ''; phase = '';
+      if (outcome === 'done') setStatus('Done. The new video is ready. It can take 5 to 10 minutes to show on the website.', 'ok');
+      else if (outcome === 'failed') setStatus('GitHub could not convert that video. Try again, or try a different video.');
+      else setStatus('It is taking longer than usual. It may still finish: check this page again in a few minutes.');
+      render();
+    }).catch(function (e) { busy = false; phase = ''; setStatus('Not saved. ' + netMsg(e)); render(); });
   }
 
   function remove() {

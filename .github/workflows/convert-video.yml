@@ -1,0 +1,54 @@
+name: Convert home page video
+# video-manage.html (the tap list app) uploads a video in parts to the video-incoming branch and
+# finishes with incoming/<id>/manifest.json. That push starts this job: join the parts, convert to a
+# portrait mp4 with sound, put it on main with video.json, and delete the video-incoming branch
+# (so the large original never stays in main's history).
+on:
+  push:
+    branches: [video-incoming]
+    paths: ['incoming/*/manifest.json']
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: home-video
+  cancel-in-progress: false
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: video-incoming, path: inc }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: site }
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Convert
+        id: convert
+        run: |
+          MAN="$(ls -t inc/incoming/*/manifest.json | head -n 1)"
+          echo "id=$(basename "$(dirname "$MAN")")" >> "$GITHUB_OUTPUT"
+          bash site/.github/scripts/convert-video.sh "$MAN" site
+          rm -f site/video-status.json
+      - name: Publish to main
+        run: |
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A videos video.json video-status.json
+          git commit -m "Home page video ${{ steps.convert.outputs.id }}"
+          for i in 1 2 3 4; do git pull --rebase -q origin main && git push -q origin HEAD:main && break || sleep 5; done
+      - name: Rebuild the site
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent || true
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - name: Delete the incoming branch
+        if: always()
+        run: git -C site push -q origin --delete video-incoming || true
+      - name: Say it failed
+        if: failure()
+        run: |
+          cd site && git checkout -q main 2>/dev/null || true
+          git pull -q --rebase origin main || true
+          printf '{\n  "id": "%s",\n  "state": "failed",\n  "message": "The video could not be converted. See the Actions tab of the repository."\n}\n' "${{ steps.convert.outputs.id }}" > video-status.json
+          git add video-status.json && git commit -q -m "Home page video failed" && git push -q origin HEAD:main || true
