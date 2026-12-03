@@ -90,16 +90,16 @@
     if (!d.settings.title) d.settings.title = 'Upcoming Events';
     if (!d.settings.place) d.settings.place = '';
     d.events = (Array.isArray(d.events) ? d.events : []).filter(function (e) { return e && typeof e === 'object'; }).map(function (e) {
-      return Object.assign({ id: newId(), title: '', date: '', endDate: '', start: '', end: '', place: '', host: '', cost: '', desc: '', img: '' }, e);
+      return Object.assign({ id: newId(), title: '', date: '', endDate: '', start: '', end: '', place: '', host: '', also: '', cost: '', desc: '', img: '' }, e);
     });
     return d;
   }
   function isBlank(e) {
-    return !(e.title || e.date || e.start || e.end || e.host || e.cost || e.desc || e.img || e._img);
+    return !(e.title || e.date || e.start || e.end || e.host || e.also || e.cost || e.desc || e.img || e._img);
   }
   function cleanOut(d) {   // the data as it will be saved: no blank events, no temporary fields
     var o = clone(d);
-    o.events = o.events.filter(function (e) { return !isBlank(e); }).map(function (e) { delete e._img; delete e._new; if (!e.featured) delete e.featured;
+    o.events = o.events.filter(function (e) { return !isBlank(e); }).map(function (e) { delete e._img; delete e._new; if (!e.featured) delete e.featured; if (!e.also) delete e.also;
       if (!(L.validDate(e.endDate) && L.validDate(e.date) && e.endDate > e.date)) delete e.endDate;   // saved only for a run of several days
       return e; });
     return o;
@@ -181,6 +181,7 @@
       '<label class="f" for="f-place">Place</label><input class="in" type="text" id="f-place" data-f="place" value="' + esc(e.place) + '">' +
       '<label class="f" for="f-host">Hosted by</label><input class="in" type="text" id="f-host" data-f="host" list="hosts" value="' + esc(e.host) + '">' +
       '<datalist id="hosts"><option value="McMillin Farm Collective"><option value="McMillin Farm Brewhouse"><option value="Celebrate HARVEST"></datalist>' +
+      '<label class="f" for="f-also">Extra pill (optional)</label><input class="in" type="text" id="f-also" data-f="also" value="' + esc(e.also || '') + '" placeholder="Food truck, live music, ...">' +
       '<label class="f" for="f-cost">Cost (leave blank if not stated)</label><input class="in" type="text" id="f-cost" data-f="cost" value="' + esc(e.cost) + '" placeholder="Free, $10, ...">' +
       '<label class="chk" for="f-featured"><input type="checkbox" id="f-featured" data-f="featured"' + (e.featured ? ' checked' : '') + '><span>Featured McMillin Farm event<br><span class="small">Shown larger, across the whole row. Use for Hot Sauce Fest, Brewers Fest and the Holiday Market.</span></span></label>' +
       '<label class="f" for="f-desc">Details</label><textarea class="in" id="f-desc" data-f="desc">' + esc(e.desc) + '</textarea>' +
@@ -273,7 +274,7 @@
       cfg = { owner: o, repo: r, token: t }; writeCfg(cfg); status = ''; pull(); return;
     }
     if (a === 'add') {
-      e = { id: newId(), title: '', date: '', endDate: '', start: '', end: '', place: draft.settings.place || '', host: '', cost: '', desc: '', img: '', _new: true };
+      e = { id: newId(), title: '', date: '', endDate: '', start: '', end: '', place: draft.settings.place || '', host: '', also: '', cost: '', desc: '', img: '', _new: true };
       draft.events.push(e); editId = e.id; view = 'edit'; status = ''; render();
       var f = document.getElementById('f-title'); if (f) f.focus();
       return;

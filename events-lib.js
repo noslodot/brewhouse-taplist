@@ -74,7 +74,7 @@
     if (!raw || typeof raw !== 'object') return null;
     var ev = {
       id: str(raw.id, 80), title: str(raw.title, 200), date: str(raw.date, 10), endDate: str(raw.endDate, 10), start: str(raw.start, 5), end: str(raw.end, 5),
-      place: str(raw.place, 200), host: str(raw.host, 120), cost: str(raw.cost, 80), desc: str(raw.desc, 4000), img: safeImg(str(raw.img, 200)),
+      place: str(raw.place, 200), host: str(raw.host, 120), also: str(raw.also, 120), cost: str(raw.cost, 80), desc: str(raw.desc, 4000), img: safeImg(str(raw.img, 200)),
       featured: raw.featured === true
     };
     if (!ev.title || !validDate(ev.date)) return null;
