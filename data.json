@@ -109,8 +109,8 @@
   },
   {
    "id": "b16",
-   "name": "Nutty by Nature Ale",
-   "style": "Ale",
+   "name": "Nutty by Nature",
+   "style": "Peanut Butter Ale",
    "note": ""
   },
   {
@@ -158,13 +158,13 @@
   {
    "id": "b24",
    "name": "Diablos Darkness Barrel-Aged",
-   "style": "",
+   "style": "Dark Lager",
    "note": ""
   },
   {
    "id": "b25",
    "name": "Oktoberfest Barrel-Aged",
-   "style": "",
+   "style": "Amber Lager",
    "note": ""
   },
   {
@@ -334,5 +334,5 @@
    ]
   }
  ],
- "updated": "2026-12-05T21:02:32.526Z"
+ "updated": "2026-12-07T16:23:35.376Z"
 }
