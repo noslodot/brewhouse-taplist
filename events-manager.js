@@ -134,6 +134,16 @@
 
   var HOME_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg>';
   function hdrHTML(title) { return '<div class="top hdr"><a class="hm" href="manage.html" data-act="home" aria-label="Home">' + HOME_ICON + '</a><h1>' + title + '</h1><span></span></div>'; }
+  /* Coming-up cards with a centered month header ("August 2027") before each new month. A run of days sits under the month it starts in. */
+  function upcomingHTML(list) {
+    var html = '', last = null;
+    list.forEach(function (e) {
+      var ok = L.validDate(e.date), key = ok ? e.date.slice(0, 7) : 'none';
+      if (key !== last) { last = key; var dp = ok ? L.dateParts(e.date) : null; html += '<div class="mon" role="heading" aria-level="3">' + (ok ? esc(dp.month + ' ' + dp.year) : 'No date yet') + '</div>'; }
+      html += cardHTML(e, false);
+    });
+    return html;
+  }
   function renderList() {
     var now = L.pacificNow(), up = [], past = [];
     draft.events.forEach(function (e) { if (isBlank(e)) return; (L.validDate(e.date) && L.isPast(e, now) ? past : up).push(e); });
@@ -143,7 +153,7 @@
       '<button class="btn pri wide" data-act="add">+ Add event</button><a class="btn wide" href="events-preview.html" data-act="preview">Preview Calendar</a>' +
       statusHTML() +
       '<h2>Coming up (' + up.length + ')</h2>' +
-      (up.length ? up.map(function (e) { return cardHTML(e, false); }).join('') : '<p class="help">Nothing coming up. Tap + Add event.</p>') +
+      (up.length ? upcomingHTML(up) : '<p class="help">Nothing coming up. Tap + Add event.</p>') +
       (past.length ? '<details class="past"><summary>Past events (' + past.length + ')</summary><p class="help">Events leave the public page by themselves once they are over. They stay here until you delete them, so you can copy one for next time.</p>' +
         past.map(function (e) { return cardHTML(e, true); }).join('') + '</details>' : '') +
       '</div><div class="bar" id="bar">' + barHTML() + '</div>';
