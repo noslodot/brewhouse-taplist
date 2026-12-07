@@ -138,15 +138,15 @@
   function upcomingHTML(list) {
     var html = '', last = null;
     list.forEach(function (e) {
-      var ok = L.validDate(e.date), key = ok ? e.date.slice(0, 7) : 'none';
-      if (key !== last) { last = key; var dp = ok ? L.dateParts(e.date) : null; html += '<div class="mon" role="heading" aria-level="3">' + (ok ? esc(dp.month + ' ' + dp.year) : 'No date yet') + '</div>'; }
+      var key = e.date.slice(0, 7);
+      if (key !== last) { last = key; var dp = L.dateParts(e.date); html += '<div class="mon" role="heading" aria-level="3">' + esc(dp.month + ' ' + dp.year) + '</div>'; }
       html += cardHTML(e, false);
     });
     return html;
   }
   function renderList() {
     var now = L.pacificNow(), up = [], past = [];
-    draft.events.forEach(function (e) { if (isBlank(e)) return; (L.validDate(e.date) && L.isPast(e, now) ? past : up).push(e); });
+    draft.events.forEach(function (e) { if (isBlank(e) || !L.validDate(e.date)) return; (L.isPast(e, now) ? past : up).push(e); });   // no date, not on the calendar (hard rule); Save still stops and opens it
     up = L.sortEvents(up.map(function (e) { return e; }));
     past = L.sortEvents(past).reverse();
     root.innerHTML = '<div class="m">' + hdrHTML('Events Manager') +
