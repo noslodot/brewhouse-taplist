@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Preview Calendar</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#3a0808">
+<!-- Staff only. Shows the public events page (events.html) under a bar with a way back to the Events Manager.
+     events.html itself is untouched, so the websites that embed it are not affected. -->
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--text:#1f1a17;--muted:#6f655e;--border:#ddd5cb;--accent:#8f2418;--accent-text:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#171311;--card:#241e1b;--text:#f1ebe5;--muted:#a79c93;--border:#3b322d;--accent:#c4432f;--accent-text:#fff}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden}
+.bar{position:fixed;left:0;right:0;top:0;height:calc(56px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 14px 0;display:flex;align-items:center;gap:12px;background:var(--card);border-bottom:1px solid var(--border);z-index:2}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);font-weight:600;border-radius:10px;padding:10px 14px;font-size:14px;white-space:nowrap;text-decoration:none;display:inline-block}
+.note{font-size:13px;color:var(--muted)}
+iframe{position:fixed;left:0;right:0;bottom:0;top:calc(56px + env(safe-area-inset-top,0px));width:100%;height:calc(100% - 56px - env(safe-area-inset-top,0px));border:0;background:#fff}
+</style>
+</head>
+<body>
+<div class="bar"><a class="btn" href="events-manage.html">&lsaquo; Events</a><span class="note">This is what the public sees</span></div>
+<iframe src="events.html" title="Events calendar as the public sees it"></iframe>
+</body>
+</html>

@@ -29,9 +29,9 @@
   function ghUrl(c, path) { return 'https://api.github.com/repos/' + encodeURIComponent(c.owner) + '/' + encodeURIComponent(c.repo) + '/contents/' + path; }
   function ghHeaders(c) { return { 'Authorization': 'Bearer ' + c.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }; }
   function explain(res) {
-    if (res.status === 401) return 'GitHub rejected the access key. It may be mistyped or expired. Open the tap list manager, go to Setup and paste a new one.';
+    if (res.status === 401) return 'GitHub rejected the access key. It may be mistyped or expired. Go Home, tap Setup and paste a new one.';
     if (res.status === 403) return 'GitHub refused this request. The access key may lack permission, or GitHub is limiting requests. Wait a few minutes and try again.';
-    if (res.status === 404) return 'GitHub could not find the repository. Check the username and repository name in the tap list manager’s Setup.';
+    if (res.status === 404) return 'GitHub could not find the repository. Go Home, tap Setup and check the username and repository name.';
     if (res.status === 409 || res.status === 422) return 'Someone saved a change first. Reload this page, then try again.';
     if (res.status === 413) return 'GitHub says the video is too big. Choose a shorter one.';
     return 'GitHub returned an error (' + res.status + ').';
@@ -129,14 +129,16 @@
   function statusHTML() { return status ? '<div class="msg ' + (statusKind === 'ok' ? 'ok' : '') + '" role="status">' + esc(status) + '</div>' : ''; }
   function mediaUrl(file) { return new URL(file, location.href.replace(/[^/]*$/, '')).href; }
 
+  var HOME_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg>';
+  function hdrHTML(title) { return '<div class="top hdr"><a class="hm" href="manage.html" data-act="home" aria-label="Home">' + HOME_ICON + '</a><h1>' + title + '</h1><span></span></div>'; }
   function render() {
-    if (loading) { root.innerHTML = '<div class="m"><h1>Home page video</h1><p class="help">Loading…</p></div>'; return; }
+    if (loading) { root.innerHTML = '<div class="m">' + hdrHTML('Video Manager') + '<p class="help">Loading…</p></div>'; return; }
     if (!cfg) {
-      root.innerHTML = '<div class="m"><h1>Home page video</h1><div class="msg">This browser does not have the access key yet.</div><p class="help">Open the tap list manager, go to Setup, save the key, then come back here.</p><p class="links"><a class="btn pri" href="manage.html">Tap list manager</a></p></div>';
+      root.innerHTML = '<div class="m">' + hdrHTML('Video Manager') + '<div class="msg">This phone is not connected yet. Go Home and tap Setup.</div><p class="links"><a class="btn pri" href="manage.html">Go Home</a></p></div>';
       return;
     }
     if (loadError) {
-      root.innerHTML = '<div class="m"><h1>Home page video</h1><div class="msg">' + esc(loadError) + '</div><p class="links"><button class="btn pri" data-act="retry">Try again</button><a class="btn" href="manage.html">Tap list manager</a></p></div>';
+      root.innerHTML = '<div class="m">' + hdrHTML('Video Manager') + '<div class="msg">' + esc(loadError) + '</div><p class="links"><button class="btn pri" data-act="retry">Try again</button></p></div>';
       return;
     }
     var now = current && current.file && validDate(current.filmed)
@@ -153,8 +155,7 @@
       '<p class="help" style="margin-top:10px">Choose the video straight from your phone, any size up to 400 MB; GitHub shrinks it and keeps the sound. The home page shows the newest video only, so this one replaces the old one. Up to 2 minutes is used. It takes a few minutes to convert, then 5 to 10 minutes to show on the website.</p>' +
       (busy ? '<p class="small" role="status" style="margin:6px 0 0">' + esc(phase) + '</p><div class="prog"><i style="width:' + Math.round(progress * 100) + '%"></i></div>' : '') +
       '<p style="margin:12px 0 0"><button class="btn pri" data-act="publish"' + (busy || !picked ? ' disabled' : '') + '>' + (busy ? 'Uploading…' : 'Publish video') + '</button></p></div>';
-    root.innerHTML = '<div class="m"><div class="top"><h1>Home page video</h1></div>' +
-      '<p class="links"><a class="btn" href="events-manage.html">Events</a><a class="btn" href="manage.html">Tap list</a></p>' + statusHTML() +
+    root.innerHTML = '<div class="m">' + hdrHTML('Video Manager') + statusHTML() +
       '<h2>On the home page now</h2>' + now + '<h2>Add a new video</h2>' + form + '</div>';
   }
 
@@ -267,6 +268,7 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
     var a = b.getAttribute('data-act');
+    if (a === 'home') { if (busy && !window.confirm('A video is still uploading. Leave anyway? The upload will stop.')) e.preventDefault(); return; }
     if (a === 'publish') publish(); else if (a === 'remove') remove(); else if (a === 'retry') pull();
   });
 

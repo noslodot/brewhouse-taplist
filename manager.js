@@ -1,5 +1,5 @@
-/* Tap list manager. Reads and writes data.json in your GitHub repository using the GitHub API.
-   Your access key is stored only in this browser (localStorage). */
+/* Taplist Manager. Reads and writes data.json in your GitHub repository using the GitHub API.
+   Your access key is stored only in this browser (localStorage); it is entered on the Home page, under Setup. */
 (function () {
   var esc = Slide.esc, fmtAbv = Slide.fmtAbv, beerById = Slide.beerById;
   var CFG_KEY = 'taplist.cfg';
@@ -10,7 +10,6 @@
   var S = null;            // data as last saved on GitHub
   var sha = '';            // GitHub's version id of data.json (needed to save)
   var draft = null;        // data being edited
-  var view = 'main';       // 'main' or 'setup'
   var tab = 'tap';
   var dirty = false, busy = false, loading = false;
   var status = '', statusKind = 'warn', loadError = '';
@@ -23,17 +22,6 @@
   function readCfg() {
     try { var c = JSON.parse(localStorage.getItem(CFG_KEY) || 'null'); return (c && c.owner && c.repo && c.token) ? c : null; }
     catch (e) { return null; }
-  }
-  function writeCfg(c) { try { localStorage.setItem(CFG_KEY, JSON.stringify(c)); } catch (e) {} }
-  function clearCfg() { try { localStorage.removeItem(CFG_KEY); } catch (e) {} }
-  function guessRepo() {
-    var host = location.hostname, g = { owner: '', repo: '' };
-    if (/\.github\.io$/.test(host)) {
-      g.owner = host.split('.')[0];
-      var seg = location.pathname.split('/').filter(Boolean);
-      g.repo = (seg.length > 1 || (seg.length === 1 && !/\.html?$/.test(seg[0]))) ? seg[0] : host;
-    }
-    return g;
   }
 
   /* ---------- GitHub ---------- */
@@ -52,9 +40,9 @@
     return { 'Authorization': 'Bearer ' + c.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   }
   function explain(res) {
-    if (res.status === 401) return 'GitHub rejected the access key. It may be mistyped or expired. Open Setup and paste a new one.';
+    if (res.status === 401) return 'GitHub rejected the access key. It may be mistyped or expired. Go Home, tap Setup and paste a new one.';
     if (res.status === 403) return 'GitHub refused this request. The access key may lack permission, or GitHub is limiting requests. Wait a few minutes and try again.';
-    if (res.status === 404) return 'GitHub could not find data.json. Check the username and repository name in Setup, and that the access key was given access to this repository.';
+    if (res.status === 404) return 'GitHub could not find data.json. Go Home, tap Setup and check the username and repository name, and that the access key was given access to this repository.';
     if (res.status === 409 || res.status === 422) return 'Someone saved a change first. Reload this page to get the latest list, then redo your change.';
     return 'GitHub returned an error (' + res.status + ').';
   }
@@ -188,23 +176,20 @@
     return status ? '<div class="msg' + (statusKind === 'ok' ? ' ok' : '') + '">' + esc(status) + '</div>' : '';
   }
 
-  function renderSetup() {
-    var g = guessRepo(), c = cfg || {};
-    root.innerHTML = '<div class="m"><div class="top"><h1>Setup</h1>' + (S ? '<button class="btn" data-act="cancelsetup">Cancel</button>' : '') + '</div>' + statusHTML() +
-      '<div class="card"><p class="small" style="margin-top:0">This connects the manager to your GitHub project so it can save the tap list. The access key stays in this browser only.</p>' +
-      '<label class="f">GitHub username</label><input type="text" id="cfg-owner" autocapitalize="off" autocorrect="off" value="' + esc(c.owner || g.owner) + '">' +
-      '<label class="f">Repository name</label><input type="text" id="cfg-repo" autocapitalize="off" autocorrect="off" value="' + esc(c.repo || g.repo) + '">' +
-      '<label class="f">Access key (starts with github_pat_)</label><input type="password" id="cfg-token" autocapitalize="off" autocorrect="off" value="' + esc(c.token || '') + '">' +
-      '<p style="margin:14px 0 0;display:flex;gap:8px"><button class="btn pri" data-act="savecfg" style="flex:1">Save and connect</button>' + (cfg ? '<button class="btn warn" data-act="forget">Forget key</button>' : '') + '</p></div></div>';
-  }
+  var HOME_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg>';
+  function hdrHTML(title) { return '<div class="top hdr"><a class="hm" href="manage.html" data-act="home" aria-label="Home">' + HOME_ICON + '</a><h1>' + title + '</h1><span></span></div>'; }
   function renderMain() {
+    if (!cfg) {
+      root.innerHTML = '<div class="m">' + hdrHTML('Taplist Manager') + '<div class="msg">This phone is not connected yet. Go Home and tap Setup.</div><p><a class="btn pri" href="manage.html">Go Home</a></p></div>';
+      return;
+    }
     if (loading) { root.innerHTML = '<div class="m"><p class="muted">Loading tap list\u2026</p></div>'; return; }
     if (loadError) {
-      root.innerHTML = '<div class="m"><h1>Tap list manager</h1><div class="msg">' + esc(loadError) + '</div><p style="display:flex;gap:8px"><button class="btn pri" data-act="retry">Try again</button><button class="btn" data-act="setup">Setup</button></p></div>';
+      root.innerHTML = '<div class="m">' + hdrHTML('Taplist Manager') + '<div class="msg">' + esc(loadError) + '</div><p style="display:flex;gap:8px"><button class="btn pri" data-act="retry">Try again</button></p></div>';
       return;
     }
     var body = { tap: tapTab, cw: cwTab, screen: screenTab, prev: prevTab }[tab]();
-    root.innerHTML = '<div class="m"><div class="top" style="flex-wrap:wrap"><h1>Tap list manager</h1><span style="display:flex;gap:6px;flex-wrap:wrap"><a class="btn" href="index.html" style="text-decoration:none">View screen</a><button class="btn" data-act="events">Events</button><button class="btn" data-act="setup">Setup</button></span></div>' +
+    root.innerHTML = '<div class="m">' + hdrHTML('Taplist Manager') +
       statusHTML() + tabsHTML() + body + '</div><div class="bar" id="bar">' + barHTML() + '</div>';
     fit();
     if (focusId) { var f = document.getElementById('abv-' + focusId); focusId = null; if (f) f.focus(); }
@@ -213,7 +198,7 @@
       if (rw) { rw.scrollIntoView({ block: 'center' }); var ni = rw.querySelector('input[type=text]'); if (ni) { ni.focus(); ni.select(); } }
     }
   }
-  function render() { if (view === 'setup') renderSetup(); else renderMain(); }
+  function render() { renderMain(); }
   function fit() { var pv = document.getElementById('pv'); if (pv) Slide.fitWidth(pv); }
   function markDirty() { dirty = true; status = ''; var b = document.getElementById('bar'); if (b) b.innerHTML = barHTML(); }
 
@@ -257,16 +242,8 @@
     var a = el.dataset.act, id = el.dataset.id, i;
     if (a !== 'delbeer' && a !== 'delgrp') delConfirm = null;
 
-    if (a === 'setup') { view = 'setup'; status = ''; render(); return; }
-    if (a === 'cancelsetup') { view = 'main'; status = ''; render(); return; }
     if (a === 'retry') { pull(); return; }
-    if (a === 'events') { if (dirty && !window.confirm('You have tap list changes that are not saved. Leave without saving?')) return; location.href = 'events-manage.html'; return; }
-    if (a === 'forget') { clearCfg(); cfg = null; S = null; status = 'Access key removed from this browser.'; statusKind = 'ok'; render(); return; }
-    if (a === 'savecfg') {
-      var o = document.getElementById('cfg-owner').value.trim(), r = document.getElementById('cfg-repo').value.trim(), t = document.getElementById('cfg-token').value.trim();
-      if (!o || !r || !t) { status = 'Fill in all three fields.'; statusKind = 'warn'; render(); return; }
-      cfg = { owner: o, repo: r, token: t }; writeCfg(cfg); view = 'main'; status = ''; pull(); return;
-    }
+    if (a === 'home') { if (dirty && !window.confirm('You have tap list changes that are not saved. Leave without saving?')) e.preventDefault(); return; }
     if (a === 'publish') { publish(); return; }
 
     if (a === 'tab') { tab = el.dataset.tab; }
@@ -318,5 +295,5 @@
 
   /* ---------- start ---------- */
   cfg = readCfg();
-  if (!cfg) { view = 'setup'; render(); } else { pull(); }
+  if (!cfg) render(); else pull();
 })();
