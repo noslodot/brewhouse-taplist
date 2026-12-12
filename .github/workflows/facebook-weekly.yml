@@ -1,0 +1,71 @@
+name: Weekly Facebook post
+# Monday 8 AM Pacific: write this week's draft into facebook.json (the phone's Events > Facebook post screen shows it).
+#   GitHub's clock is UTC, so the draft job runs at both 15:00 and 16:00 on Mondays (8 AM in summer and in winter time) and again
+#   Tuesday 16:00 in case Monday's run was skipped; the script itself refuses before 8:00 AM Pacific and never makes a second draft for a week.
+# It then emails the draft to the approver (if the email settings exist). Nothing is posted by itself. A person presses Post on the phone: that commits facebook-request.json, which starts the post job.
+on:
+  schedule:
+    - cron: '0 15 * * 1'
+    - cron: '0 16 * * 1'
+    - cron: '0 16 * * 2'
+  push:
+    branches: [main]
+    paths: ['facebook-request.json']
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency:
+  group: facebook-weekly
+  cancel-in-progress: false
+jobs:
+  draft:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Write this week's draft
+        run: node .github/scripts/facebook-weekly.mjs draft .
+      - name: Save it
+        run: bash .github/scripts/commit-facebook.sh "Facebook weekly draft"
+      - name: Email the draft to whoever approves it
+        run: node .github/scripts/facebook-weekly.mjs notify .
+        env:
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          FACEBOOK_MAIL_FROM: ${{ vars.FACEBOOK_MAIL_FROM }}
+          FACEBOOK_DRAFT_TO: ${{ vars.FACEBOOK_DRAFT_TO }}
+      - name: Save that it was emailed
+        if: always()
+        run: bash .github/scripts/commit-facebook.sh "Facebook weekly draft - emailed"
+      - name: Rebuild the site
+        if: always()
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent || true
+        env: { GH_TOKEN: "${{ github.token }}" }
+  post:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - name: Claim the week (only one run can)
+        id: claim
+        run: node .github/scripts/facebook-weekly.mjs claim .
+      - name: Record that it is being sent
+        if: steps.claim.outputs.go == 'true'
+        run: bash .github/scripts/commit-facebook.sh "Facebook post - sending"
+      - name: Post to the Facebook Page
+        if: steps.claim.outputs.go == 'true'
+        run: node .github/scripts/facebook-weekly.mjs send .
+        env:
+          FACEBOOK_PAGE_ID: ${{ vars.FACEBOOK_PAGE_ID }}
+          FACEBOOK_PAGE_TOKEN: ${{ secrets.FACEBOOK_PAGE_TOKEN }}
+      - name: Record the result
+        if: always() && steps.claim.outputs.go == 'true'
+        run: bash .github/scripts/commit-facebook.sh "Facebook post - result"
+      - name: Rebuild the site
+        if: always()
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" --silent || true
+        env: { GH_TOKEN: "${{ github.token }}" }

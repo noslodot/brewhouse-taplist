@@ -11,7 +11,7 @@
   var status = '', statusKind = 'warn';
   var typed = null;                        // what was typed in Setup, kept if the connection test fails
   var busy = false;
-  var sub = { tap: '', evt: '', vid: '' };
+  var sub = { tap: '', evt: '', vid: '' }, evtBase = '';
 
   var HOME_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg>';
   var GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
@@ -51,7 +51,11 @@
       var now = L.pacificNow(), list = L.sortEvents(L.cleanData(raw).events.filter(function (e) { return L.validDate(e.date) && !L.isPast(e, now); }));
       if (!list.length) sub.evt = 'Nothing coming up';
       else { var p = L.dateParts(list[0].date); sub.evt = 'Next: ' + list[0].title + ', ' + p.dowLong + ' ' + p.mon3.charAt(0) + p.mon3.slice(1).toLowerCase() + ' ' + p.day; }
-      paintSubs();
+      evtBase = sub.evt; paintSubs();
+      return getJson('facebook.json').then(function (d) {   // a Facebook post waiting for an answer is worth a mention here
+        var w = d && d.weeks && window.FacebookLib && d.weeks[window.FacebookLib.weekInfo(new Date()).weekStart];
+        if (w && w.status === 'draft') { sub.evt = evtBase + ' \u00b7 Facebook post waiting'; paintSubs(); }
+      }).catch(function () {});
     }).catch(function () {});
     getJson('video.json').then(function (v) {
       if (v && v.file && L.validDate(v.filmed)) { var p = L.dateParts(v.filmed); sub.vid = 'Now showing: filmed ' + p.mon3.charAt(0) + p.mon3.slice(1).toLowerCase() + ' ' + p.day; }

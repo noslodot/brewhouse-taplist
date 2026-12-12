@@ -15,6 +15,7 @@
   var editId = null;
   var busy = false, loading = false, loadError = '';
   var status = '', statusKind = 'warn';
+  var fbWaiting = false;   // this week's Facebook post is a draft nobody has answered yet (read from the public facebook.json)
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function newId() { return 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
@@ -103,10 +104,19 @@
   function byId(id) { for (var i = 0; i < draft.events.length; i++) if (draft.events[i].id === id) return draft.events[i]; return null; }
   function dropBlanks() { draft.events = draft.events.filter(function (e) { return !isBlank(e); }); }
 
+  /* A small nudge on the Facebook button when this week's draft is waiting. Needs no key; any problem just means no nudge. */
+  function checkFacebook() {
+    var F = window.FacebookLib; if (!F) return;
+    fetch('facebook.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      var w = d && d.weeks && d.weeks[F.weekInfo(new Date()).weekStart], now = !!(w && w.status === 'draft');
+      if (now !== fbWaiting) { fbWaiting = now; if (view === 'list' && draft && !loading && !busy) render(); }
+    }).catch(function () {});
+  }
   function pull() {
     loading = true; loadError = ''; render();
     getData(cfg).then(function (r) {
       draft = normalize(r.data); sha = r.sha; savedSnap = snap(draft); loading = false; view = 'list'; render();
+      checkFacebook();
     }).catch(function (e) { loading = false; loadError = netMsg(e); render(); });
   }
 
@@ -151,6 +161,7 @@
     past = L.sortEvents(past).reverse();
     root.innerHTML = '<div class="m">' + hdrHTML('Events Manager') +
       '<button class="btn pri wide" data-act="add">+ Add event</button><a class="btn wide" href="events-preview.html" data-act="preview">Preview Calendar</a>' +
+      '<a class="btn wide" href="facebook-manage.html" data-act="facebook">Facebook post' + (fbWaiting ? ' \u00b7 waiting for you' : '') + '</a>' +
       statusHTML() +
       '<h2>Coming up (' + up.length + ')</h2>' +
       (up.length ? upcomingHTML(up) : '<p class="help">Nothing coming up. Tap + Add event.</p>') +
@@ -262,7 +273,7 @@
     var el = ev.target.closest('[data-act]'); if (!el) return;
     var a = el.dataset.act, id = el.dataset.id, e;
     if (a === 'retry') { pull(); return; }
-    if (a === 'home' || a === 'preview') { if (isDirty() && !window.confirm('You have event changes that are not saved. Leave without saving?')) ev.preventDefault(); return; }
+    if (a === 'home' || a === 'preview' || a === 'facebook') { if (isDirty() && !window.confirm('You have event changes that are not saved. Leave without saving?')) ev.preventDefault(); return; }
     if (a === 'add') {
       e = { id: newId(), title: '', date: '', endDate: '', start: '', end: '', place: draft.settings.place || '', host: '', also: '', cost: '', desc: '', img: '', _new: true };
       draft.events.push(e); editId = e.id; view = 'edit'; status = ''; render();
