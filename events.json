@@ -161,7 +161,7 @@
    "host": "McMillin Farm Brewhouse",
    "cost": "Free",
    "desc": "Free admission, parking and entertainment.\nTwo-day festival: Saturday July 24 and Sunday July 25.\nAll details at wahotsauce.com.",
-   "img": "",
+   "img": "events-img/e-hotsauce-20270724-mxm81t0g.jpg",
    "featured": true
   },
   {
@@ -174,7 +174,7 @@
    "host": "McMillin Farm Brewhouse",
    "cost": "Free",
    "desc": "Free admission, parking and entertainment.\nTwo-day festival: Saturday July 24 and Sunday July 25.\nAll details at wahotsauce.com.",
-   "img": "",
+   "img": "events-img/e-hotsauce-20270725-mxm81t0h.jpg",
    "featured": true
   },
   {
@@ -334,5 +334,5 @@
    "featured": true
   }
  ],
- "updated": "2026-12-13T16:26:59.000Z"
+ "updated": "2026-12-13T19:13:24.256Z"
 }
