@@ -116,6 +116,42 @@
    "img": ""
   },
   {
+   "id": "e-trivia-20270109",
+   "title": "90’s Trivia Night",
+   "date": "2027-01-09",
+   "start": "17:00",
+   "end": "20:00",
+   "place": "McMillin Farm, 12517 WA-162, Puyallup",
+   "host": "Ericka Shepard, Trivia Time Trivia",
+   "cost": "Free",
+   "desc": "Before school schedules start, gather your squad and dive into the fun! Kid-friendly and totally free! The top 3 teams snag awesome prizes.",
+   "img": ""
+  },
+  {
+   "id": "e-suncatcher-20270116",
+   "title": "Dazzling Suncatcher Design Workshop",
+   "date": "2027-01-16",
+   "start": "14:00",
+   "end": "18:00",
+   "place": "McMillin Farm, 12517 WA-162, Puyallup",
+   "host": "The Joyful Painting Kit Creative Workshops",
+   "cost": "Ticketed",
+   "desc": "Design your own dazzling suncatcher.",
+   "img": "events-img/e-suncatcher-20270116-mxm23scf.jpg"
+  },
+  {
+   "id": "e-bingo-20270123",
+   "title": "90’s Girl Group Rock N’ Roll Bingo Night",
+   "date": "2027-01-23",
+   "start": "17:00",
+   "end": "20:00",
+   "place": "McMillin Farm, 12517 WA-162, Puyallup",
+   "host": "Ericka Shepard, Trivia Time Trivia",
+   "cost": "Free",
+   "desc": "For more information, follow @TriviaTimeTrivia and @mcmillinfarmbrewhouse on Instagram.",
+   "img": ""
+  },
+  {
    "id": "e-hotsauce-20270724",
    "title": "Seventh Annual Washington State Hot Sauce Festival",
    "date": "2027-07-24",
@@ -298,5 +334,5 @@
    "featured": true
   }
  ],
- "updated": "2026-12-07T16:29:42.987Z"
+ "updated": "2026-12-13T16:26:59.000Z"
 }
