@@ -1,7 +1,7 @@
-/* Staff app home page: three big buttons (Tap list, Events, Home video) and Setup.
+/* Staff app home page: two big buttons (Tap list, Events) and Setup.
    Setup is the only place the access key is entered. The key is stored only in this browser (localStorage),
    under the same name the managers read it from. The status line under each button comes from the public
-   files (data.json, events.json, video.json), so it needs no key. */
+   files (data.json, events.json), so it needs no key. */
 (function () {
   var L = window.EventsLib, esc = L.esc;
   var CFG_KEY = 'taplist.cfg';
@@ -11,14 +11,13 @@
   var status = '', statusKind = 'warn';
   var typed = null;                        // what was typed in Setup, kept if the connection test fails
   var busy = false;
-  var sub = { tap: '', evt: '', vid: '' }, evtBase = '';
+  var sub = { tap: '', evt: '' }, evtBase = '';
 
   var HOME_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h4.5v-6h4v6h4.5V10"/></svg>';
   var GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
   var ICON = {
     tap: '<svg viewBox="0 0 120 120" fill="none" stroke="#f3e3bd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M30 40h46v58a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z"/><path d="M76 52h10a10 10 0 0 1 10 10v10a10 10 0 0 1-10 10H76"/><path d="M30 40c-3-14 10-20 18-14 6-10 22-8 24 6 3 2 4 5 4 8"/><path d="M44 58v32M56 58v32M68 58v32" stroke-width="4" opacity=".55"/></svg>',
     evt: '<svg viewBox="0 0 120 120" fill="none" stroke="#f3e3bd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="20" y="28" width="80" height="76" rx="10"/><path d="M20 52h80M42 18v18M78 18v18"/><rect x="34" y="66" width="14" height="12" rx="2" fill="#f3e3bd" stroke="none"/><rect x="53" y="66" width="14" height="12" rx="2" opacity=".5"/><rect x="72" y="66" width="14" height="12" rx="2" opacity=".5"/><rect x="34" y="84" width="14" height="12" rx="2" opacity=".5"/></svg>',
-    vid: '<svg viewBox="0 0 120 120" fill="none" stroke="#f3e3bd" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="36" y="20" width="48" height="82" rx="9"/><path d="M52 49v24l20-12z" fill="#f3e3bd"/><path d="M54 30h12" opacity=".5"/></svg>'
   };
 
   /* ---------- saved settings (this browser only) ---------- */
@@ -57,14 +56,9 @@
         if (w && w.status === 'draft') { sub.evt = evtBase + ' \u00b7 Facebook post waiting'; paintSubs(); }
       }).catch(function () {});
     }).catch(function () {});
-    getJson('video.json').then(function (v) {
-      if (v && v.file && L.validDate(v.filmed)) { var p = L.dateParts(v.filmed); sub.vid = 'Now showing: filmed ' + p.mon3.charAt(0) + p.mon3.slice(1).toLowerCase() + ' ' + p.day; }
-      else sub.vid = 'No video on the home page';
-      paintSubs();
-    }).catch(function () {});
   }
   function paintSubs() {
-    ['tap', 'evt', 'vid'].forEach(function (k) { var el = document.getElementById('sub-' + k); if (el) el.textContent = sub[k] || ' '; });
+    ['tap', 'evt'].forEach(function (k) { var el = document.getElementById('sub-' + k); if (el) el.textContent = sub[k] || ' '; });
   }
 
   /* ---------- screens ---------- */
@@ -75,7 +69,7 @@
   function renderHome() {
     root.innerHTML = '<div class="home"><div class="brand"><img src="home-logo.png" alt="McMillin Farm Brewhouse"><span>Staff app</span></div>' +
       (cfg ? '' : '<div class="msg">This phone is not connected yet. Tap Setup.</div>') + statusHTML() +
-      '<div class="bigs">' + big('tap', 'taplist.html', 'Taplist', 'tap') + big('evt', 'events-manage.html', 'Events', 'evt') + big('vid', 'video-manage.html', 'Home video', 'vid') + '</div>' +
+      '<div class="bigs">' + big('tap', 'taplist.html', 'Taplist', 'tap') + big('evt', 'events-manage.html', 'Events', 'evt') + '</div>' +
       '<button class="setup" data-act="setup">' + GEAR + 'Setup</button></div>';
   }
   function renderSetup() {
