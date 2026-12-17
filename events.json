@@ -111,7 +111,6 @@
    "end": "",
    "place": "McMillin Farm, 12517 WA-162, Puyallup",
    "host": "McMillin Farm Brewhouse",
-   "also": "",
    "cost": "",
    "desc": "Wednesday, December 23 is the only weekday the Brewhouse is open this week.",
    "img": ""
@@ -279,7 +278,7 @@
    "host": "",
    "cost": "Free",
    "desc": "",
-   "img": "",
+   "img": "events-img/e-homegrown-market-kids-edition-20270508-mxrwh3th.jpg",
    "featured": true
   },
   {
@@ -360,5 +359,5 @@
    "img": "events-img/emxr0vr0jm7b-mxr0zwac.jpg"
   }
  ],
- "updated": "2026-12-17T15:19:07.000Z"
+ "updated": "2026-12-17T18:35:59.765Z"
 }
