@@ -111,6 +111,7 @@
    "end": "",
    "place": "McMillin Farm, 12517 WA-162, Puyallup",
    "host": "McMillin Farm Brewhouse",
+   "also": "Urban Secret Pizza Truck",
    "cost": "",
    "desc": "Shown on the 20-foot screen.\n$5 pints during the game.",
    "img": ""
@@ -334,5 +335,5 @@
    "featured": true
   }
  ],
- "updated": "2026-12-13T19:19:43.711Z"
+ "updated": "2026-12-17T01:22:50.853Z"
 }
