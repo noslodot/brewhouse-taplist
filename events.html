@@ -70,9 +70,9 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:-a
   var L = window.EventsLib, esc = L.esc;
   var lastText = '', data = null;
 
-  /* Website addresses typed into the details become tappable links. Runs on text that is already escaped, and
+  /* Website addresses typed into the details become tappable links: anything starting with http:// or https:// (any ending, such as .life), or a bare address ending in .com .org .net .us .co .io .info. Runs on text that is already escaped, and
      only ever matches plain address characters, so it cannot create anything but a link to that address. */
-  var LINK_RE = /\b((?:https?:\/\/)?(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|org|net|us|co|io|info)\b(?:\/[A-Za-z0-9._~:\/?#@!$()*+,;=%-]*)?)/gi;
+  var LINK_RE = /\b(https?:\/\/[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)+(?:\/(?:[A-Za-z0-9._~:\/?#@!$()*+,;=%-]|&amp;)*)?|(?:www\.)?[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|org|net|us|co|io|info)\b(?:\/(?:[A-Za-z0-9._~:\/?#@!$()*+,;=%-]|&amp;)*)?)/gi;
   function linkify(s) {
     return s.replace(LINK_RE, function (m) {
       var tail = (m.match(/[.,;:!?)]+$/) || [''])[0], addr = tail ? m.slice(0, -tail.length) : m;
