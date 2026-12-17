@@ -104,6 +104,19 @@
    "img": ""
   },
   {
+   "id": "e-open-wed-20261223",
+   "title": "Open Wednesday only this week",
+   "date": "2026-12-23",
+   "start": "",
+   "end": "",
+   "place": "McMillin Farm, 12517 WA-162, Puyallup",
+   "host": "McMillin Farm Brewhouse",
+   "also": "",
+   "cost": "",
+   "desc": "Wednesday, December 23 is the only weekday the Brewhouse is open this week.",
+   "img": ""
+  },
+  {
    "id": "e-seahawks-20270103",
    "title": "Seahawks at Panthers",
    "date": "2027-01-03",
@@ -347,5 +360,5 @@
    "img": "events-img/emxr0vr0jm7b-mxr0zwac.jpg"
   }
  ],
- "updated": "2026-12-17T04:11:28.130Z"
+ "updated": "2026-12-17T15:19:07.000Z"
 }
